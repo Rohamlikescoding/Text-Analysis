@@ -36,7 +36,7 @@ async def http_exception_redirect_handler(
     if exc.status_code == 405 and wants_html:
         if request.cookies.get("access_token"):
             return RedirectResponse(
-                url=f"/analyze?error={quote("That page can't be opened directly")}",
+                url=f"/analyze?error={quote('That page cannot be opened directly')}",
                 status_code=status.HTTP_303_SEE_OTHER,
             )
 

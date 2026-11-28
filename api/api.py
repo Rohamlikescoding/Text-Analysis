@@ -19,7 +19,7 @@ from api.security import (
     hash_password,
     strong_password,
 )
-from database.database import create_database, create_user, get_history
+from database.database import create_database, create_user, get_history, increment_token_version
 
 
 @asynccontextmanager
@@ -133,7 +133,7 @@ def register_user(
 
     if not strong_password(password):
         return redirect_error(
-            "Enter strong password, needs to contain at least 6 digits length, uppercase, lowercase, digits and special symbols"
+            "Enter strong password, 6 to 20 characters, with uppercase, lowercase, a digit, and one of @$#%"
         )
 
     hashed = hash_password(password)
@@ -141,7 +141,7 @@ def register_user(
         return redirect_error("Username already taken")
 
     return RedirectResponse(
-        url=f"/login?success={quote("Acount Created successfully. Use your username and password to login")}",
+        url=f'/login?success={quote("Acount Created successfully. Use your username and password to login")}',
         status_code=303,
     )
 
@@ -164,7 +164,8 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends()):
             url=f"/login?error={quote('Invalid username or password.')}",
             status_code=303,
         )
-    access_token = create_access_token({"sub": user["username"]})
+    access_token = create_access_token({"sub": user["username"], "token_version": user["token_version"]})
+
     response = RedirectResponse(url="/analyze", status_code=303)
     response.set_cookie(
         key="access_token",
@@ -177,8 +178,9 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends()):
     return response
 
 
-@app.get("/logout", response_model=UserPublic, summary="Logout")
+@app.post("/logout", summary="Logout")
 def logout(current_user: UserPublic = Depends(get_current_user)):
     response = RedirectResponse(url="/", status_code=303)
+    increment_token_version(current_user.username)
     response.delete_cookie("access_token")
     return response

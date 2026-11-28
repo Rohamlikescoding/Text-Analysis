@@ -12,6 +12,7 @@ class UserCreate(BaseModel):
 class UserPublic(BaseModel):
     username: str
     full_name: Optional[str] = None
+    token_version: int
 
 
 class Token(BaseModel):

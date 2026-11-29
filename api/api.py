@@ -141,7 +141,7 @@ def register_user(
         return redirect_error("Username already taken")
 
     return RedirectResponse(
-        url=f'/login?success={quote("Acount Created successfully. Use your username and password to login")}',
+        url=f'/login?success={quote("Account Created successfully. Use your username and password to login")}',
         status_code=303,
     )
 

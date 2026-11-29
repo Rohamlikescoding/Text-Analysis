@@ -1,17 +1,16 @@
 from datetime import datetime, timezone
-from typing import Optional
+import os
 
-import sqlite3
+from dotenv import load_dotenv
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 
-DB_PATH = "text-history.db"
+load_dotenv()
+DATABASE_URL = os.environ["DATABASE_URL"]
 
-Test_DB_PATH = "text-history.db"
-
-engine = create_engine(f"sqlite:///{Test_DB_PATH}", echo=True)
+engine = create_engine(DATABASE_URL, echo=True, pool_pre_ping=True)
 
 
 class Base(DeclarativeBase):
@@ -21,10 +20,6 @@ class Base(DeclarativeBase):
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False) 
 
 from .models import User, History
-
-with engine.connect() as conn:
-    result = conn.execute(text("select 'hello world'"))
-    print(result.all())
 
 
 def create_database():

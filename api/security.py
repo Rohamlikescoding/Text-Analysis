@@ -43,7 +43,6 @@ def create_access_token(
 
 def authenticate_user(username: str, password: str) -> Optional[dict]:
     user = get_user(username)
-    print("usr:",user.hashed_password)
     if not user or not verify_password(password, user.hashed_password):
         return None
     return user

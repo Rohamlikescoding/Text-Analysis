@@ -164,7 +164,7 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends()):
             url=f"/login?error={quote('Invalid username or password.')}",
             status_code=303,
         )
-    access_token = create_access_token({"sub": user["username"], "token_version": user["token_version"]})
+    access_token = create_access_token({"sub": user.username, "token_version": user.token_version})
 
     response = RedirectResponse(url="/analyze", status_code=303)
     response.set_cookie(

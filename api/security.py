@@ -43,7 +43,8 @@ def create_access_token(
 
 def authenticate_user(username: str, password: str) -> Optional[dict]:
     user = get_user(username)
-    if not user or not verify_password(password, user["hashed_password"]):
+    print("usr:",user.hashed_password)
+    if not user or not verify_password(password, user.hashed_password):
         return None
     return user
 
@@ -68,7 +69,7 @@ def get_current_user(request: Request) -> UserPublic:
     if not user:
         raise cred_exc
 
-    if payload.get("token_version") != user["token_version"]:
+    if payload.get("token_version") != user.token_version:
         raise NotAuthenticated("Session expired. Please log in again.")
 
-    return UserPublic(username=user["username"], full_name=user.get("full_name"), token_version= user["token_version"])
+    return UserPublic(username=user.username, full_name=user.full_name, token_version= user.token_version)

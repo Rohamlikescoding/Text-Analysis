@@ -71,4 +71,8 @@ def get_current_user(request: Request) -> UserPublic:
     if payload.get("token_version") != user.token_version:
         raise NotAuthenticated("Session expired. Please log in again.")
 
-    return UserPublic(username=user.username, full_name=user.full_name, token_version= user.token_version)
+    return UserPublic(
+        username=user.username,
+        full_name=user.full_name,
+        token_version=user.token_version,
+    )

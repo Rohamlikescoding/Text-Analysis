@@ -14,14 +14,13 @@ class User(Base):
     full_name: Mapped[str | None] = mapped_column(String, nullable=True)
     token_version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
-    # relations:
     history: Mapped[list["History"]] = relationship(back_populates="user")
 
 
 class History(Base):
     __tablename__ = "history"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )

@@ -8,8 +8,10 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 load_dotenv()
 DATABASE_URL = os.environ["DATABASE_URL"]
+if not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL not set, copy .env.example create and fill it in")
 
-engine = create_engine(DATABASE_URL, echo=True, pool_pre_ping=True)
+engine = create_engine(DATABASE_URL, echo=False, pool_pre_ping=True)
 
 
 class Base(DeclarativeBase):

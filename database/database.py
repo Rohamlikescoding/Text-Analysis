@@ -2,12 +2,12 @@ from datetime import datetime, timezone
 import os
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import create_engine, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 load_dotenv()
-DATABASE_URL = os.environ["DATABASE_URL"]
+DATABASE_URL = os.environ.get["DATABASE_URL"]
 if not DATABASE_URL:
     raise RuntimeError("DATABASE_URL not set, copy .env.example create and fill it in")
 
@@ -83,11 +83,10 @@ def create_user(
 
 def increment_token_version(username: str):
     with SessionLocal() as session:
-        user = session.get(User, username)
-
-        if user is None:
-            return False
-
-        user.token_version += 1
+        result = session.execute(
+            update(User)
+            .where(User.username == username)
+            .values(token_version=User.token_version + 1)
+        )
         session.commit()
-        return True
+        return result.rowcount > 0

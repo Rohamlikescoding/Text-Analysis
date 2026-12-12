@@ -41,11 +41,15 @@ def create_access_token(
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def authenticate_user(username: str, password: str) -> Optional[dict]:
+def authenticate_user(username: str, password: str) -> Optional[UserPublic]:
     user = get_user(username)
     if not user or not verify_password(password, user.hashed_password):
         return None
-    return user
+    return UserPublic(
+        username=user.username,
+        full_name=user.full_name,
+        token_version=user.token_version,
+    )
 
 
 def get_current_user(request: Request) -> UserPublic:

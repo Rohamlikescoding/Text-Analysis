@@ -227,7 +227,7 @@ article button {
     background 0.2s ease;
 }
 
-.text-form input::placeholder .file-form input::placeholder {
+.text-form input::placeholder, .file-form input::placeholder {
   color: var(--muted);
 }
 

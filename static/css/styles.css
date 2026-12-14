@@ -28,7 +28,6 @@ body {
   min-height: 100vh;
 }
 
-/* ---------- header ---------- */
 header {
   max-width: 860px;
   margin: 0 auto;
@@ -58,7 +57,6 @@ main {
   padding: 16px 20px 48px;
 }
 
-/* ---------- tabs ---------- */
 #input-tabs {
   position: relative;
 }
@@ -86,7 +84,6 @@ main {
   box-shadow: 0 4px 16px -8px rgba(22, 163, 74, 0.35);
 }
 
-/* sliding pill: ONE element that moves */
 .act-rail::before {
   content: "";
   position: absolute;
@@ -111,7 +108,7 @@ main {
 }
 
 .act-rail label {
-  position: relative; /* sits above the pill */
+  position: relative; 
   z-index: 1;
   padding: 12px 0;
   text-align: center;
@@ -127,14 +124,12 @@ main {
   color: var(--green-dark);
 }
 
-/* active label text */
 #act-1:checked ~ .act-rail label[for="act-1"],
 #act-2:checked ~ .act-rail label[for="act-2"],
 #act-3:checked ~ .act-rail label[for="act-3"] {
   color: #fff;
 }
 
-/* keyboard focus (radios are visually hidden) */
 #act-1:focus-visible ~ .act-rail label[for="act-1"],
 #act-2:focus-visible ~ .act-rail label[for="act-2"],
 #act-3:focus-visible ~ .act-rail label[for="act-3"] {
@@ -142,7 +137,6 @@ main {
   outline-offset: 2px;
 }
 
-/* ---------- panels ---------- */
 .act-panels {
   margin-top: 20px;
 }
@@ -179,7 +173,6 @@ main {
   color: var(--green-dark);
 }
 
-/* ---------- result ---------- */
 #result:not(:empty) {
   margin-top: 24px;
   padding: 20px;
@@ -200,7 +193,6 @@ article button {
   text-align: center;
 }
 
-/* ---------- text form ---------- */
 .text-form,
 .file-form {
   display: flex;
@@ -244,8 +236,6 @@ article button {
   border-color: var(--green);
   box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.3);
 }
-
-/* button sits on the right under the field */
 .text-form button,
 .file-form button {
   align-self: flex-end;
@@ -253,7 +243,6 @@ article button {
 
 #result {
   display: grid;
-  /*grid-template-columns: repeat(2, 1fr);*/
   gap: 4vh;
 }
 .container {
@@ -371,16 +360,17 @@ article button {
 }
 
 #logout {
+  width: auto;
+  font-size: larger;
   color: var(--green);
   text-decoration: none;
 }
-
 #user:hover .tooltiptext {
   visibility: visible;
 }
 
 .tooltiptext {
-  visibility: hidden; /* Hidden by default */
+  visibility: hidden; 
   width: 130px;
   background-color: #14532d41;
   color: #ffffff;
@@ -388,7 +378,6 @@ article button {
   padding: 5px 0;
   border-radius: 6px;
   position: absolute;
-  z-index: 1; /* Ensure tooltip is displayed above content */
+  z-index: 1; 
 }
 
-/* Show the tooltip text on hover */

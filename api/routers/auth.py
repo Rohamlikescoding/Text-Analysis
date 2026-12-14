@@ -1,8 +1,9 @@
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.security import OAuth2PasswordRequestForm
+from pydantic import BaseModel, Field
 
 
 from api.schemas import UserPublic
@@ -19,8 +20,25 @@ from database.database import create_user, increment_token_version
 router = APIRouter(tags=["auth"])
 
 
-def redirect_error(message: str):
-    return RedirectResponse(url=f"/login?error={quote(message)}", status_code=303)
+class UserIn(BaseModel):
+    username: str = Field(min_length=3)
+    password: str = Field(min_length=6)
+    full_name: str | None = None
+
+
+class UserOut(BaseModel):
+    username: str
+    full_name: str | None = None
+
+
+class LoginIn(BaseModel):
+    username: str
+    password: str
+
+
+class LoginOut(BaseModel):
+    message: str
+    user: UserOut
 
 
 @router.get("/")
@@ -30,30 +48,36 @@ async def home(request: Request):
     return RedirectResponse(url="/login", status_code=303)
 
 
-@router.post("/register", status_code=201, summary="Create a new user")
-def register_user(
-    username: str = Form(...),
-    password: str = Form(...),
-    full_name: str = Form(...),
-):
-
-    username = username.strip()
+@router.post(
+    "/register",
+    response_model=UserOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a new user",
+)
+def register_user(user: UserIn):
+    username = user.username.strip()
     if not 3 <= len(username) <= 20:
-        return redirect_error("Username must be between 3 and 20 characters")
-
-    if not strong_password(password):
-        return redirect_error(
-            "Enter strong password, 6 to 20 characters, with uppercase, lowercase, a digit, and one of @$#%"
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "Username must be between 3 and 20 characters",
         )
 
-    hashed = hash_password(password)
-    if not create_user(username, hashed, full_name):
-        return redirect_error("Username already taken")
+    if not strong_password(user.password):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "Enter strong password, 6 to 20 characters, with uppercase, lowercase, a digit, and one of @$#%",
+        )
 
-    return RedirectResponse(
-        url=f'/login?success={quote("Account Created successfully. Use your username and password to login")}',
-        status_code=303,
-    )
+    hashed = hash_password(user.password)
+    if not create_user(username, hashed, user.full_name):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Username already taken")
+
+    return user
+
+    # return RedirectResponse(
+    #     url=f'/login?success={quote("Account Created successfully. Use your username and password to login")}',
+    #     status_code=303,
+    # )
 
 
 @router.get("/login", response_class=HTMLResponse)
@@ -65,20 +89,19 @@ async def login_page(
     )
 
 
-@router.post("/login")
-async def login(form_data: OAuth2PasswordRequestForm = Depends()):
+@router.post("/login", response_model=LoginOut)
+def login(creds: LoginIn, response: Response):
 
-    user = authenticate_user(form_data.username, form_data.password)
+    user = authenticate_user(creds.username, creds.password)
     if not user:
-        return RedirectResponse(
-            url=f"/login?error={quote('Invalid username or password.')}",
-            status_code=303,
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "Invalid credentials",
         )
     access_token = create_access_token(
         {"sub": user.username, "token_version": user.token_version}
     )
 
-    response = RedirectResponse(url="/analyze", status_code=303)
     response.set_cookie(
         key="access_token",
         value=access_token,
@@ -87,12 +110,17 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends()):
         secure=False,
         max_age=3600,
     )
-    return response
+    return LoginOut(
+        message="login successful",
+        user=UserOut(username=user.username, full_name=user.full_name),
+    )
 
 
-@router.post("/logout", summary="Logout")
-def logout(current_user: UserPublic = Depends(get_current_user)):
-    response = RedirectResponse(url="/", status_code=303)
-    increment_token_version(current_user.username)
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, summary="Logout")
+def logout(
+    response: Response, current_user: UserPublic | None = Depends(get_current_user)
+):
+    if current_user:
+        increment_token_version(current_user.username)
     response.delete_cookie("access_token")
-    return response
+    # return response

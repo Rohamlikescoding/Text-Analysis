@@ -3,35 +3,25 @@
 <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <style>
-        {% include 'login_styles.css' %}
-    </style>
+    <link rel="stylesheet" href="{{ url_for('static', path='css/login_styles.css') }}">
 
     <title>Text Analysis</title>
 </head>
 <body>
 <header>
-    <section>
-        {% if error %}
-            <div id="error">{{error}}</div>
-        {% endif %}
-    </section>
-    <section>
-        {% if success %}
-            <div id="success">{{success}}</div>
-        {% endif %}
-    </section>
+    <div id="error" role="alert"></div>
+    <div id="success" role="status"></div>
+    
     <nav>
         <h2>
-
             Text analysis
         </h2>
     </nav>
 </header>
 <main>
     <div id="input-tabs">
-        <input class="act-radio" type="radio" name="act" id="act-1" {% if active_tab!='signup' %} checked {% endif %} value="login"/>
-        <input class="act-radio" type="radio" name="act" id="act-2" {% if active_tab=='signup' %} checked {% endif %} value="signup"/>
+        <input class="act-radio" type="radio" name="act" id="act-1"  checked value="login"/>
+        <input class="act-radio" type="radio" name="act" id="act-2" value="signup"/>
 
         <div class="act-rail" data-testid="act-rail">
             <label for="act-1">Login</label>
@@ -40,26 +30,25 @@
         <div class="act-panels">
             <article class="act-panel" id="act-panel-1">
                 <h3>Login</h3>
-                <form class="text-form" method="post" action="/login">
-                    <label for="username">User name</label>
-                    <input type="text" id="username" name="username" placeholder="Enter your username" required></input>
-                    <label for="password">Password</label>
-                    <input type="password" id="password" name="password" placeholder="Enter your password" minlength="6" required></input>
-                    <!-- <label><input type="checkbox" name="save_login" value="" checked />Keep me logged in</label> -->
+                <form class="text-form" data-action="/login" data-next="/analyze">
+                    <label for="login-username">User name</label>
+                    <input type="text" id="login-username" name="username" placeholder="Enter your username" required autocomplete="username"/>
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" name="password" placeholder="Enter your password" minlength="6" required autocomplete="current-password"/>
                     <button type="submit">Login</button>
                 </form>
             </article>
             <article class="act-panel" id="act-panel-2">
                 <h3>Register</h3>
-                <form class="file-form" method="post" action="/register" enctype="multipart/form-data">
-                    <label for="full_name">Full name</label>
-                    <input type="text" id="full_name" name="full_name" placeholder="Enter your name" required/>
+                <form class="file-form" data-action="/register" data-switch-to="act-1" data-success="Account created. You can log in now.">
+                    <label for="reg-full-name">Full name</label>
+                    <input type="text" id="reg-full-name" name="full_name" placeholder="Enter your name" required autocomplete="name"/>
                     
-                    <label for="username">User name</label>
-                    <input type="text" id="username" name="username" placeholder="Enter your username" required/>
+                    <label for="reg-username" >User name</label>
+                    <input type="text" id="reg-username" name="username" placeholder="Enter your username" required autocomplete="username" maxlength="20"/>
 
-                    <label for="password">password</label>
-                    <input type="password" id="password" name="password" placeholder="Enter your password" required minlength="6"/>
+                    <label for="reg-password">Password</label>
+                    <input type="password" id="reg-password" name="password" placeholder="Enter your password" required minlength="6" autocomplete="new-password" maxlength="20"/>
 
                     <button type="submit">Signup</button>
                 </form>
@@ -70,5 +59,6 @@
     
     
 </main>
+<script src="{{ url_for('static', path='js/auth.js') }}"></script>
 </body>
 </html>

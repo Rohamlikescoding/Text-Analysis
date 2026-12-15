@@ -1,16 +1,17 @@
-from urllib.parse import quote
+import os
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, status
+from dotenv import load_dotenv
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
-
+from api.limiter import  limiter
 from api.schemas import UserPublic
 from api.security import (
     authenticate_user,
     create_access_token,
-    get_current_user,
+    get_optional_user,
     hash_password,
     strong_password,
 )
@@ -21,6 +22,7 @@ router = APIRouter(tags=["auth"])
 
 
 class UserIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     username: str = Field(min_length=3)
     password: str = Field(min_length=6)
     full_name: str | None = None
@@ -41,11 +43,14 @@ class LoginOut(BaseModel):
     user: UserOut
 
 
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
+RATE_LIMIT = os.environ.get("AUTH_RATE_LIMIT")
+
+
 @router.get("/")
-async def home(request: Request):
-    if request.cookies.get("access_token"):
-        return RedirectResponse(url="/analyze", status_code=303)
-    return RedirectResponse(url="/login", status_code=303)
+async def home(user: UserPublic | None = Depends(get_optional_user)):
+    return RedirectResponse("/analyze" if user else "/login", status_code=303)
 
 
 @router.post(
@@ -54,9 +59,9 @@ async def home(request: Request):
     status_code=status.HTTP_201_CREATED,
     summary="Create a new user",
 )
-def register_user(user: UserIn):
-    username = user.username.strip()
-    if not 3 <= len(username) <= 20:
+@limiter.limit(RATE_LIMIT)
+def register_user(request: Request, user: UserIn):
+    if not 3 <= len(user.username) <= 20:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             "Username must be between 3 and 20 characters",
@@ -74,11 +79,6 @@ def register_user(user: UserIn):
 
     return user
 
-    # return RedirectResponse(
-    #     url=f'/login?success={quote("Account Created successfully. Use your username and password to login")}',
-    #     status_code=303,
-    # )
-
 
 @router.get("/login", response_class=HTMLResponse)
 async def login_page(
@@ -90,7 +90,8 @@ async def login_page(
 
 
 @router.post("/login", response_model=LoginOut)
-def login(creds: LoginIn, response: Response):
+@limiter.limit(RATE_LIMIT)
+def login(request: Request, creds: LoginIn, response: Response):
 
     user = authenticate_user(creds.username, creds.password)
     if not user:
@@ -117,10 +118,12 @@ def login(creds: LoginIn, response: Response):
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, summary="Logout")
+@limiter.limit(RATE_LIMIT)
 def logout(
-    response: Response, current_user: UserPublic | None = Depends(get_current_user)
+    request: Request,
+    response: Response,
+    current_user: UserPublic | None = Depends(get_optional_user),
 ):
     if current_user:
         increment_token_version(current_user.username)
     response.delete_cookie("access_token")
-    # return response

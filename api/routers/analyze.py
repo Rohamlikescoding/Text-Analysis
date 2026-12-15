@@ -1,5 +1,9 @@
+from datetime import datetime
+import os
+from pathlib import Path
 from typing import Literal
 
+from dotenv import load_dotenv
 from fastapi import (
     APIRouter,
     Depends,
@@ -14,11 +18,17 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 
+from api.limiter import limiter
 from api.api_transform import run_actions
 from api.schemas import UserPublic
-from api.security import get_current_user
+from api.security import get_current_user, get_optional_user
 from api.templating import templates
 from database.database import get_history
+
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
+RATE_LIMIT = os.environ.get("ANALYZE_RATE_LIMIT")
+
 
 MAX_UPLOAD_BYTES = 1_000_000
 Transform = Literal["", "uppercase", "lowercase", "capitalize", "clean-punctuation"]
@@ -30,6 +40,14 @@ class TextIn(BaseModel):
     transform: Transform = ""
     statistic: Statistic = ""
     frequent: int = Field(5, ge=1, le=10)
+
+
+class HistoryItem(BaseModel):
+    id: int
+    raw_text: str
+    word_count: int
+    character_count: int
+    created_at: datetime
 
 
 router = APIRouter(prefix="/analyze", tags=["analyze"])
@@ -45,7 +63,7 @@ def require_action(transform: str, statistic: str) -> None:
 @router.get("", response_class=HTMLResponse)
 def analysis(
     request: Request,
-    user: UserPublic = Depends(get_current_user),
+    user: UserPublic = Depends(get_optional_user),
 ):
     if not user:
         return RedirectResponse("/login", status_code=303)
@@ -57,7 +75,9 @@ def analysis(
 
 
 @router.post("/text")
+@limiter.limit(RATE_LIMIT)
 def text_result(
+    request: Request,
     body: TextIn,
     user: UserPublic = Depends(get_current_user),
 ):
@@ -68,7 +88,9 @@ def text_result(
 
 
 @router.post("/file")
+@limiter.limit(RATE_LIMIT)
 def analyze_file(
+    request: Request,
     file: UploadFile = File(...),
     transform: Transform = Form(""),
     statistic: Statistic = Form(""),
@@ -95,6 +117,6 @@ def analyze_file(
     }
 
 
-@router.get("/history")
-def history(user: UserPublic = Depends(get_current_user)):
+@router.get("/history", response_model=list[HistoryItem])
+def history(request: Request, user: UserPublic = Depends(get_current_user)):
     return get_history(user.username)

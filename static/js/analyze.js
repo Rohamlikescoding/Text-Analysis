@@ -2,7 +2,6 @@ const errorEl = document.getElementById("error");
 const outputEl = document.getElementById("output");
 const historyEl = document.getElementById("history-list");
 
-
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -10,13 +9,45 @@ function el(tag, className, text) {
   return node;
 }
 
-function errorMessage(body) {
+const COOLDOWN_SECONDS = 60;
+
+async function errorMessage(res) {
+  if (res.status === 429) {
+    return "Too many requests. Please wait a moment and try again.";
+  }
+  if (res.status === 413) return "File too large (max 1 MB).";
+  if (res.status >= 500) return "Server error, please try again later.";
+
+  const body = await res.json().catch(() => ({}));
   if (Array.isArray(body.detail)) {
     return body.detail
       .map((d) => d.msg.replace(/^Value error, /, ""))
       .join(", ");
   }
-  return body.detail ?? "Something went wrong";
+  return typeof body.detail === "string" ? body.detail : "Something went wrong";
+}
+
+function startCooldown(seconds) {
+  const buttons = document.querySelectorAll("button[type=submit]");
+  buttons.forEach((b) => {
+    b.dataset.label ??= b.textContent;
+    b.disabled = true;
+  });
+
+  let left = seconds;
+  const tick = () => {
+    if (left <= 0) {
+      buttons.forEach((b) => {
+        b.disabled = false;
+        b.textContent = b.dataset.label;
+      });
+      return;
+    }
+    buttons.forEach((b) => (b.textContent = `Try again in ${left}s`));
+    left -= 1;
+    setTimeout(tick, 1000);
+  };
+  tick();
 }
 
 function summaryCard(value, label) {
@@ -119,7 +150,6 @@ async function refreshHistory() {
   if (res.ok) renderHistory(await res.json());
 }
 
-
 async function submitHandler(e) {
   e.preventDefault();
   const form = e.currentTarget;
@@ -127,16 +157,17 @@ async function submitHandler(e) {
 
   const button = form.querySelector("button[type=submit]");
   button.disabled = true;
+  let cooldown = 0;
 
   try {
     const fd = new FormData(form);
     const options = { method: "POST", credentials: "same-origin" };
 
     if (form.hasAttribute("data-multipart")) {
-      options.body = fd; 
+      options.body = fd;
     } else {
       const data = Object.fromEntries(fd);
-      data.frequent = Number(data.frequent); 
+      data.frequent = Number(data.frequent);
       options.headers = { "Content-Type": "application/json" };
       options.body = JSON.stringify(data);
     }
@@ -148,9 +179,12 @@ async function submitHandler(e) {
       return;
     }
     if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      errorEl.textContent = errorMessage(body);
+      if (res.status === 429) cooldown = COOLDOWN_SECONDS;
+      errorEl.textContent = await errorMessage(res);
       return;
+      // const body = await res.json().catch(() => ({}));
+      // errorEl.textContent = errorMessage(body);
+      // return;
     }
 
     renderResult(await res.json());
@@ -158,7 +192,8 @@ async function submitHandler(e) {
   } catch {
     errorEl.textContent = "Network error, please try again.";
   } finally {
-    button.disabled = false;
+    if (cooldown) startCooldown(cooldown);
+    else button.disabled = false;
   }
 }
 

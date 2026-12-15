@@ -1,10 +1,11 @@
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 
+
+from api.limiter import limiter
 from api.exceptions import register_exception_handlers
 
 from api.routers import analyze, auth
@@ -18,7 +19,9 @@ async def lifespan(app: FastAPI):
     yield
 
 
+
 app = FastAPI(lifespan=lifespan)
+app.state.limiter = limiter
 register_exception_handlers(app)
 
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")

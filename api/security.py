@@ -52,25 +52,22 @@ def authenticate_user(username: str, password: str) -> Optional[UserPublic]:
     )
 
 
-def get_current_user(request: Request) -> UserPublic:
+def _user_from_request(request: Request) -> UserPublic:
     token = request.cookies.get("access_token")
     if not token and request.headers.get("Authorization", "").startswith("Bearer "):
         token = request.headers["Authorization"][7:]
     if not token:
         raise NotAuthenticated("Please log in to continue.")
-
-    cred_exc = NotAuthenticated("Could not validate credentials.")
+    
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        username: Optional[str] = payload.get("sub")
-        if username is None:
-            raise cred_exc
     except InvalidTokenError:
-        raise cred_exc
+        raise NotAuthenticated("Could not validate credentials.")
 
-    user = get_user(username)
+    username = payload.get("sub")
+    user = get_user(username) if username else None
     if not user:
-        raise cred_exc
+        raise NotAuthenticated("Could not validate credentials.")
 
     if payload.get("token_version") != user.token_version:
         raise NotAuthenticated("Session expired. Please log in again.")
@@ -80,3 +77,14 @@ def get_current_user(request: Request) -> UserPublic:
         full_name=user.full_name,
         token_version=user.token_version,
     )
+
+
+def get_current_user(request: Request) -> UserPublic:
+    return _user_from_request(request)
+
+
+def get_optional_user(request: Request) -> UserPublic | None:
+    try:
+        return _user_from_request(request)
+    except NotAuthenticated:
+        return None

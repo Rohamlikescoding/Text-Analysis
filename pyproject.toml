@@ -24,6 +24,8 @@ entrypoint = "api.api:app"
 [dependency-groups]
 dev = [
     "click>=8.5.1",
+    "httpx>=0.28.1",
+    "pytest>=9.2.0",
     "python-multipart>=0.0.33",
 ]
 

@@ -74,7 +74,7 @@ def register_user(request: Request, user: UserIn):
         )
 
     hashed = hash_password(user.password)
-    if not create_user(username, hashed, user.full_name):
+    if not create_user(user.username, hashed, user.full_name):
         raise HTTPException(status.HTTP_409_CONFLICT, "Username already taken")
 
     return user

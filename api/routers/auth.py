@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from api.limiter import  limiter
+from api.limiter import limiter
 from api.schemas import UserPublic
 from api.security import (
     authenticate_user,
@@ -118,7 +118,6 @@ def login(request: Request, creds: LoginIn, response: Response):
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, summary="Logout")
-@limiter.limit(RATE_LIMIT)
 def logout(
     request: Request,
     response: Response,

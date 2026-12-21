@@ -1,6 +1,6 @@
 import pytest
 
-LIMIT = 3  
+LIMIT = 3
 
 
 @pytest.fixture(autouse=True)
@@ -15,7 +15,7 @@ def test_login_rate_limit(client):
 
     for _ in range(LIMIT):
         r = client.post("/login", json=payload)
-        assert r.status_code == 401  
+        assert r.status_code == 401
 
     r = client.post("/login", json=payload)
     assert r.status_code == 429
@@ -52,5 +52,5 @@ def test_429_body_and_headers(client):
         client.post("/login", json=payload)
 
     r = client.post("/login", json=payload)
-    assert r.status_code == 429 
+    assert r.status_code == 429
     print(r.json())

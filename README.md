@@ -47,7 +47,7 @@ small text-analysis service with three ways to use it: a **web UI**, a
     Or with Docker Compose (API on port **3000**, PostgreSQL on host port **5433**):
 
     ```bash
-    docker compose up build
+    docker compose up --build
     ```
 
 ---
@@ -88,6 +88,11 @@ exclusive in practice - the first match wins in the order listed above.
 
 ---
 ## Tests :
-....
-to be filled
-....    
+you can run tests as you like with the code below
+```bash
+#Automatically finds every test 
+pytest 
+
+#Runs the exact test file that you want
+pytest path/to/test.py 
+```

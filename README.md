@@ -96,3 +96,53 @@ pytest
 #Runs the exact test file that you want
 pytest path/to/test.py 
 ```
+## Database tests
+
+The database tests need a separate PostgreSQL database. Never point them at your app database.
+
+### 1. Create the test database (first time only)
+
+With Docker:
+
+```bash
+docker compose up -d db
+docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" test_database'
+```
+
+Or with PostgreSQL installed on your machine:
+
+```bash
+sudo -u postgres psql -c 'CREATE DATABASE test_database OWNER your_user;'
+```
+
+On later runs, you only need to start the database (`docker compose up -d db` for Docker).
+
+### 2. Set the connection URL
+
+Add this to your `.env` file:
+
+```env
+TEST_DATABASE_URL=postgresql+psycopg2://your_user:your_password@localhost:5432/test_database
+```
+
+Or export it in your shell:
+
+```bash
+export TEST_DATABASE_URL="postgresql+psycopg2://your_user:your_password@localhost:5432/test_database"
+```
+
+It must be a different database from the one in `DATABASE_URL`. If `TEST_DATABASE_URL` is not set, the database tests are skipped.
+
+### 3. Run the tests
+
+```bash
+uv run pytest
+```
+
+### Optional: add fake data
+
+To fill the test database with sample data:
+
+```bash
+uv run python -m tests.fake_db
+```

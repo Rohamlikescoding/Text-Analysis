@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from api.config import AUTH_RATE_LIMIT
 from api.limiter import limiter
 from api.schemas import UserPublic
 from api.security import (
@@ -43,9 +44,7 @@ class LoginOut(BaseModel):
     user: UserOut
 
 
-load_dotenv(Path(__file__).resolve().parent.parent / ".env")
-
-RATE_LIMIT = os.environ.get("AUTH_RATE_LIMIT")
+RATE_LIMIT = AUTH_RATE_LIMIT
 
 
 @router.get("/")

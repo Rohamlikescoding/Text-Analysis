@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from api.limiter import limiter
 from api.api_transform import run_actions
+from api.config import ANALYZE_RATE_LIMIT
 from api.schemas import UserPublic
 from api.security import get_current_user, get_optional_user
 from api.templating import templates
@@ -27,7 +28,7 @@ from database.database import get_history
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
-RATE_LIMIT = os.environ.get("ANALYZE_RATE_LIMIT")
+RATE_LIMIT = ANALYZE_RATE_LIMIT
 
 
 MAX_UPLOAD_BYTES = 1_000_000

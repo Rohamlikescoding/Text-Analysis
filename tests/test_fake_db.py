@@ -21,8 +21,14 @@ def engine():
         url = fake_db.get_test_database_url()
     except RuntimeError as error:
         pytest.skip(str(error))
-    engine = create_engine(url)
-    db.Base.metadata.create_all(engine)
+
+    engine = create_engine(url, connect_args={"connect_timeout":3})
+    try:
+        db.Base.metadata.create_all(engine)
+    except:
+        engine.dispose()
+        pytest.skip("Test database unreachable. Run: docker composer up -d --wait db_test")
+        
     yield engine
     engine.dispose()
 

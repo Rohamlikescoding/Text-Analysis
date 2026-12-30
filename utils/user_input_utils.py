@@ -1,7 +1,8 @@
-from text_analysis_utils import calculate
-from file_handling_utils import handle_file
-from file_handling_utils import read_file
 import sys
+from pathlib import Path
+
+from utils.file_handling_utils import handle_file ,read_file
+from utils.text_analysis_utils import calculate
 
 def handle_user_text_input():
     print("Enter your text (Press Ctrl+D on Linux/macOS or Ctrl+Z on Windows to stop):")
@@ -25,11 +26,11 @@ def handle_user_input():
             return calculate(text)
         elif option == "2":
             continued =handle_file(input("Enter your file's path:\n"))
-            if continued== "menu":
+            if continued==None:
                 continue
             else:
                 return continued
         elif option == "3":
-            return calculate(read_file('default.txt'))
+            return calculate(read_file(Path(__file__).parent.parent / "default.txt"))
         else:
             print("Invalid option! please choose correctly!")

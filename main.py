@@ -1,8 +1,6 @@
-from user_input_utils import handle_user_input
+from cli.cli_handler import cli
 
-if __name__ == '__main__':
+if __name__ == "__main__":
 
-    result =handle_user_input()
 
-    for key, value in result.items():
-        print(f'{key}:\n {value}')
+    cli()

@@ -4,9 +4,11 @@ Each database test runs inside a transaction that is rolled back at the end,
 so tests leave nothing behind and do not disturb data added by fake_db.py.
 """
 
+import os
+
 import pytest
 from sqlalchemy import create_engine, func, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import sessionmaker
 
 from api.security import strong_password
@@ -15,20 +17,35 @@ from database.models import History, User
 from tests import fake_db
 
 
+def db_unavailable(request, reason: str):
+    required = request.config.getoption("--require-db") or os.getenv(
+        "CI", ""
+    ).lower() in ("true", "1")
+    if required:
+        pytest.fail(reason, pytrace=False)
+    pytest.skip(reason)
+
+
 @pytest.fixture(scope="module")
-def engine():
+def engine(request):
     try:
         url = fake_db.get_test_database_url()
     except RuntimeError as error:
-        pytest.skip(str(error))
+        db_unavailable(request, str(error))
 
-    engine = create_engine(url, connect_args={"connect_timeout":3})
+    engine = create_engine(url, connect_args={"connect_timeout": 3})
     try:
-        db.Base.metadata.create_all(engine)
-    except:
+        with engine.connect():
+            pass
+    except OperationalError as error:
         engine.dispose()
-        pytest.skip("Test database unreachable. Run: docker composer up -d --wait db_test")
-        
+        db_unavailable(
+            request,
+            "Test database unavailable. Run: docker compose up -d --wait db_test\n"
+            f"{error}",
+        )
+
+    db.Base.metadata.create_all(engine)  # schema errors now surface as errors
     yield engine
     engine.dispose()
 
@@ -40,7 +57,7 @@ def session_factory(engine, monkeypatch):
         factory = sessionmaker(
             bind=connection,
             autoflush=False,
-            join_transaction_mode="create_savepoint", 
+            join_transaction_mode="create_savepoint",
         )
         monkeypatch.setattr(db, "SessionLocal", factory)
         yield factory

@@ -56,6 +56,11 @@ def cli(
     if stats and summary:
         click.secho("Can't use stats and summary at the same time!", fg="red", err=True)
         ctx.exit(2)
+    if summary and top_words_provided:
+        click.secho(
+            "Can't use summary and top-words at the same time!", fg="red", err=True
+        )
+        ctx.exit(2)
 
     is_value = (
         uppercase
@@ -71,11 +76,14 @@ def cli(
         result = handle_user_input()
     elif not filename and is_value:
         click.secho("you can not use cli commands without a file!", fg="red")
-        return
+        ctx.exit(2)
     else:
 
         try:
             text = read_file(filename)
+            text = text_transform(
+                text, uppercase, lowercase, capitalize, clean_punctuation
+            )
 
             if stats:
                 result = calculate(text, top_words)
@@ -84,9 +92,6 @@ def cli(
             elif top_words_provided:
                 result = {"stats": calculate(text, top_words)["top_word_frequency"]}
             else:
-                text = text_transform(
-                    text, uppercase, lowercase, capitalize, clean_punctuation
-                )
                 result = {"text": text}
         except (OSError, UnicodeDecodeError) as e:
             click.secho(f"Can't read {filename}: {e}", fg="red", err=True)

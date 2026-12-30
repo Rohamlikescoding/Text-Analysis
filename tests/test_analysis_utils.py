@@ -7,11 +7,29 @@ def test_avg_word_length_empty_text():
     assert avg_word_length("") == 0
 
 
-@pytest.mark.xfail(reason="known bug")
-def test_capitalize_apostrophe():
-    assert handle_capitalize("don't stop") == "Don't Stop"  # this will FAIL
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("don't", "Don't"),
+        ("it's", "It's"),
+        ('"hello" world', '"Hello" World'),
+        ("'quoted words'", "'Quoted Words'"),
+    ],
+)
+def test_capitalize(text, expected):
+    assert handle_capitalize(text) == expected
 
 
-@pytest.mark.xfail(reason="known bug")
-def test_sentences_ignores_decimal_points():
-    assert calc_sentences("Pi is 3.14") == 0
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("Wait... What?", 2),
+        ("I waited... then left.", 1),
+        ("Pi is 3.14.", 1),
+        ("Really? Yes! Good.", 3),
+        ("Dr. Smith arrived.", 1),
+        ("Hello World", 0),
+    ],
+)
+def test_sentences(text, expected):
+    assert calc_sentences(text) == expected

@@ -13,6 +13,14 @@ from api.limiter import limiter
 from api.security import get_current_user
 
 
+def pytest_addoption(parser):
+    parser.addoption(
+        "--require-db",
+        action="store_true",
+        help="Fail instead of skip if the test database is unavailable",
+    )
+
+
 @pytest.fixture(autouse=True)
 def reset_limiter():
     limiter.reset()
